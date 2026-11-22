@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { upgradeLegacyLabelColors } from "./lib/legacyColors";
+import { ensureSchema } from "./lib/ensureSchema";
 import { purgeStaleGuests } from "./routes/demo";
 
 const rawPort = process.env["PORT"];
@@ -16,6 +17,9 @@ const port = Number(rawPort);
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
+
+// Missing columns are added before any request can need them.
+await ensureSchema();
 
 app.listen(port, (err) => {
   if (err) {
