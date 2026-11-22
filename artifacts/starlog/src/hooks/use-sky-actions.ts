@@ -189,6 +189,7 @@ export function useSkyActions() {
         starId,
         title: data.title,
         dueDate: data.dueDate ?? null,
+        dueTime: data.dueDate ? data.dueTime ?? null : null,
         priority: data.priority ?? "normal",
         repeat: data.repeat ?? null,
         done: false,

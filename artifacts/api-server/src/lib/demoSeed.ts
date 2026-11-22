@@ -248,6 +248,8 @@ interface DemoTask {
   title: string;
   /** Days from today (in the viewer's zone); null for no date. */
   due: number | null;
+  /** "HH:MM" on the due day. */
+  time?: string;
   priority?: "low" | "normal" | "high";
   repeat?: "daily" | "weekly" | "monthly";
   /** Completed this many days ago. */
@@ -257,11 +259,11 @@ interface DemoTask {
 // Tasks live on only a few stars: one with an overdue task, one repeating,
 // one where everything is already done.
 const TASKS: DemoTask[] = [
-  { star: "offsite", title: "Confirm catering for both days", due: -2, priority: "high" },
+  { star: "offsite", title: "Confirm catering for both days", due: -2, time: "10:00", priority: "high" },
   { star: "offsite", title: "Plan a rainy-day activity", due: 3 },
   { star: "offsite", title: "Send the agenda to the team", due: 6 },
   { star: "offsite", title: "Pack the board games", due: null, priority: "low" },
-  { star: "practice", title: "15 minutes of vocabulary", due: 0, repeat: "daily" },
+  { star: "practice", title: "15 minutes of vocabulary", due: 0, time: "20:00", repeat: "daily" },
   { star: "practice", title: "Review the week's flashcards", due: 4, repeat: "weekly" },
   { star: "practice", title: "Practice ordering food out loud", due: -1, doneDaysAgo: 1 },
   { star: "tomatoes", title: "Buy bamboo stakes", due: -9, doneDaysAgo: 10 },
@@ -409,6 +411,7 @@ export async function seedDemoSky(tx: Tx, userId: string, tz?: string) {
         starId: starIds.get(t.star)!,
         title: t.title,
         dueDate: t.due == null ? null : localDay(now, tz, t.due),
+        dueTime: t.due == null ? null : t.time ?? null,
         priority: t.priority ?? "normal",
         repeat: t.repeat ?? null,
         done: t.doneDaysAgo != null,

@@ -172,6 +172,7 @@ export const GetSkyResponse = zod.object({
   "starId": zod.number().int(),
   "title": zod.string(),
   "dueDate": zod.string().nullable().describe('Calendar day, YYYY-MM-DD'),
+  "dueTime": zod.string().nullable().describe('Time on the due day, HH:MM (24-hour, the user\'s local time)'),
   "priority": zod.enum(['low', 'normal', 'high']),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullable(),
   "done": zod.boolean(),
@@ -393,11 +394,13 @@ export const CreateTaskParams = zod.object({
 export const createTaskBodyTitleMax = 300;
 
 export const createTaskBodyDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createTaskBodyDueTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const CreateTaskBody = zod.object({
   "title": zod.string().min(1).max(createTaskBodyTitleMax),
   "dueDate": zod.string().regex(createTaskBodyDueDateRegExp).nullish(),
+  "dueTime": zod.string().regex(createTaskBodyDueTimeRegExp).nullish(),
   "priority": zod.enum(['low', 'normal', 'high']).optional(),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullish()
 })
@@ -407,6 +410,7 @@ export const CreateTaskResponse = zod.object({
   "starId": zod.number().int(),
   "title": zod.string(),
   "dueDate": zod.string().nullable().describe('Calendar day, YYYY-MM-DD'),
+  "dueTime": zod.string().nullable().describe('Time on the due day, HH:MM (24-hour, the user\'s local time)'),
   "priority": zod.enum(['low', 'normal', 'high']),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullable(),
   "done": zod.boolean(),
@@ -444,12 +448,14 @@ export const UpdateTaskParams = zod.object({
 export const updateTaskBodyTitleMax = 300;
 
 export const updateTaskBodyDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateTaskBodyDueTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
 export const updateTaskBodyTodayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
 export const UpdateTaskBody = zod.object({
   "title": zod.string().min(1).max(updateTaskBodyTitleMax).optional(),
   "dueDate": zod.string().regex(updateTaskBodyDueDateRegExp).nullish(),
+  "dueTime": zod.string().regex(updateTaskBodyDueTimeRegExp).nullish(),
   "priority": zod.enum(['low', 'normal', 'high']).optional(),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullish(),
   "done": zod.boolean().optional(),
@@ -462,6 +468,7 @@ export const UpdateTaskResponse = zod.object({
   "starId": zod.number().int(),
   "title": zod.string(),
   "dueDate": zod.string().nullable().describe('Calendar day, YYYY-MM-DD'),
+  "dueTime": zod.string().nullable().describe('Time on the due day, HH:MM (24-hour, the user\'s local time)'),
   "priority": zod.enum(['low', 'normal', 'high']),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullable(),
   "done": zod.boolean(),
@@ -474,6 +481,7 @@ export const UpdateTaskResponse = zod.object({
   "starId": zod.number().int(),
   "title": zod.string(),
   "dueDate": zod.string().nullable().describe('Calendar day, YYYY-MM-DD'),
+  "dueTime": zod.string().nullable().describe('Time on the due day, HH:MM (24-hour, the user\'s local time)'),
   "priority": zod.enum(['low', 'normal', 'high']),
   "repeat": zod.union([zod.literal('daily'),zod.literal('weekly'),zod.literal('monthly'),zod.literal(null)]).nullable(),
   "done": zod.boolean(),

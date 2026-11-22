@@ -165,6 +165,11 @@ export interface Task {
      * @nullable
      */
   dueDate: string | null;
+  /**
+     * Time on the due day, HH:MM (24-hour, the user's local time)
+     * @nullable
+     */
+  dueTime: string | null;
   priority: TaskPriority;
   /** @nullable */
   repeat: TaskRepeat;
@@ -310,6 +315,11 @@ export interface TaskInput {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   dueDate?: string | null;
+  /**
+     * @nullable
+     * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+     */
+  dueTime?: string | null;
   priority?: TaskPriority;
   /** @nullable */
   repeat?: TaskInputRepeat;
@@ -338,6 +348,11 @@ export interface TaskUpdate {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   dueDate?: string | null;
+  /**
+     * @nullable
+     * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+     */
+  dueTime?: string | null;
   priority?: TaskPriority;
   /** @nullable */
   repeat?: TaskUpdateRepeat;

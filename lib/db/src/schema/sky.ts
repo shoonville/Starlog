@@ -126,6 +126,8 @@ export const tasksTable = pgTable(
     title: text("title").notNull(),
     /** Calendar day (YYYY-MM-DD) in the user's own time zone. */
     dueDate: date("due_date", { mode: "string" }),
+    /** Optional time on the due day, "HH:MM" (24-hour) in the user's own time zone. Only set with a dueDate. */
+    dueTime: varchar("due_time", { length: 5 }),
     priority: varchar("priority", { length: 8 }).notNull().default("normal"),
     repeat: varchar("repeat", { length: 8 }),
     /** Day of the month a monthly repeat belongs on (so the 31st comes back as the 31st after February). */

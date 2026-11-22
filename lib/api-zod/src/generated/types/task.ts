@@ -17,6 +17,11 @@ export interface Task {
      * @nullable
      */
   dueDate: string | null;
+  /**
+     * Time on the due day, HH:MM (24-hour, the user's local time)
+     * @nullable
+     */
+  dueTime: string | null;
   priority: TaskPriority;
   /** @nullable */
   repeat: TaskRepeat;

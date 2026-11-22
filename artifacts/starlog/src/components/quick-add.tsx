@@ -4,7 +4,7 @@ import type { Sky, Star } from "@workspace/api-client-react";
 import { Plus, Sparkles, X } from "lucide-react";
 import type { SkyActions } from "@/hooks/use-sky-actions";
 import { draftKeys, useDraft } from "@/lib/save-safety";
-import { INBOX_TITLE, REPEAT_LABEL, formatDue, parseQuickAdd, resolveDestination, todayStr, useToday } from "@/lib/tasks";
+import { INBOX_TITLE, REPEAT_LABEL, formatDue, formatTime, parseQuickAdd, resolveDestination, useToday } from "@/lib/tasks";
 
 /**
  * One input for adding a task anywhere: "Call dentist Friday #Personal" shows
@@ -38,7 +38,8 @@ export function QuickAdd({
   const dueLabel = parsed?.dueDate
     ? (() => {
         const f = formatDue(parsed.dueDate, today);
-        return f === "Tomorrow" && !/\b(tom|tmr)/i.test(text) ? format(parseISO(parsed.dueDate), "EEEE") : f;
+        const d = f === "Tomorrow" && parsed.dateGiven && !/\b(tom|tmr)/i.test(text) ? format(parseISO(parsed.dueDate), "EEEE") : f;
+        return parsed.dueTime ? `${d} ${formatTime(parsed.dueTime)}` : d;
       })()
     : null;
   const preview = parsed
@@ -51,7 +52,7 @@ export function QuickAdd({
     : dest.kind === "inbox" && !dest.star ? `An ${INBOX_TITLE} star will appear for it`
     : null;
 
-  const data = () => ({ title, dueDate: parsed!.dueDate, priority: parsed!.priority, repeat: parsed!.repeat });
+  const data = () => ({ title, dueDate: parsed!.dueDate, dueTime: parsed!.dueTime, priority: parsed!.priority, repeat: parsed!.repeat });
   const done = (star: Star, isNew = false) => { setBusy(false); setText(""); onAdded(star, title, isNew); };
 
   const save = () => {
@@ -82,7 +83,7 @@ export function QuickAdd({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
           maxLength={300}
-          placeholder="Add a task, e.g. Call dentist Friday #Personal"
+          placeholder="Add a task, e.g. Call mom Friday 6pm #Family"
           enterKeyHint="done"
           className="quiet-input h-12 min-w-0 flex-1 text-[15px]"
           aria-label="New task"

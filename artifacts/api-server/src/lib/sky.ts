@@ -155,6 +155,7 @@ export function serializeTask(t: TaskRow) {
     starId: t.starId,
     title: t.title,
     dueDate: t.dueDate,
+    dueTime: t.dueTime,
     priority: t.priority,
     repeat: t.repeat,
     done: t.done,

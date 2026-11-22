@@ -3,7 +3,7 @@ import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion
 import type { Star, Task, TaskPriority, TaskRepeat } from "@workspace/api-client-react";
 import { ArrowDownWideNarrow, CalendarDays, Check, ChevronRight, Repeat2, Trash2, X } from "lucide-react";
 import type { SkyActions } from "@/hooks/use-sky-actions";
-import { REPEAT_LABEL, formatDue, isOverdue, orderedOpenTasks, parseQuickAdd, todayStr, useToday } from "@/lib/tasks";
+import { REPEAT_LABEL, formatDueAt, isOverdue, orderedOpenTasks, parseQuickAdd, todayStr, useToday } from "@/lib/tasks";
 import { hexToRgb } from "@/lib/sky";
 import { draftKeys, useDraft } from "@/lib/save-safety";
 import { highlight, matchesQuery } from "@/lib/note-format";
@@ -44,7 +44,7 @@ export function TaskMeta({ task, today }: { task: Task; today: string }) {
       {task.repeat && <Repeat2 className="h-3 w-3 text-muted-foreground/70" aria-label={`Repeats ${task.repeat}`} />}
       {task.dueDate && (
         <span className={overdue ? OVERDUE_TEXT : "text-muted-foreground/75"} data-testid={`text-task-due-${task.id}`}>
-          {formatDue(task.dueDate, today)}
+          {formatDueAt(task.dueDate, task.dueTime, today)}
         </span>
       )}
     </span>
@@ -100,16 +100,33 @@ function TaskDetails({ task, actions, onClose }: { task: Task; actions: SkyActio
           <input
             type="date"
             value={task.dueDate ?? ""}
-            onChange={(e) => actions.editTask(task.id, { dueDate: e.target.value || null })}
+            onChange={(e) => actions.editTask(task.id, e.target.value ? { dueDate: e.target.value } : { dueDate: null, dueTime: null })}
             className="min-h-9 flex-1 rounded-lg bg-white/[0.05] px-2.5 text-[13px] text-foreground [color-scheme:dark] max-md:min-h-11"
             data-testid="input-task-due"
           />
           {task.dueDate && (
-            <button type="button" onClick={() => actions.editTask(task.id, { dueDate: null })} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11" aria-label="Clear due date">
+            <button type="button" onClick={() => actions.editTask(task.id, { dueDate: null, dueTime: null })} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11" aria-label="Clear due date">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </label>
+        {task.dueDate && (
+          <label className="flex items-center gap-3 text-[12px] text-muted-foreground">
+            <span className="w-14 shrink-0">Time</span>
+            <input
+              type="time"
+              value={task.dueTime ?? ""}
+              onChange={(e) => actions.editTask(task.id, { dueTime: e.target.value || null })}
+              className="min-h-9 flex-1 rounded-lg bg-white/[0.05] px-2.5 text-[13px] text-foreground [color-scheme:dark] max-md:min-h-11"
+              data-testid="input-task-time"
+            />
+            {task.dueTime && (
+              <button type="button" onClick={() => actions.editTask(task.id, { dueTime: null })} className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11" aria-label="Clear time">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </label>
+        )}
         <div className="flex items-center gap-3 text-[12px] text-muted-foreground">
           <span className="w-14 shrink-0">Priority</span>
           <div className="flex-1">
@@ -329,10 +346,10 @@ export function TaskComposer({ starId, actions }: { starId: number; actions: Sky
     if (!parsed) return;
     const title = (parsed.title || text.trim()) + (parsed.tag ? ` #${parsed.tag}` : "");
     if (!title.trim()) return;
-    actions.addTask(starId, { title, dueDate: parsed.dueDate, priority: parsed.priority, repeat: parsed.repeat });
+    actions.addTask(starId, { title, dueDate: parsed.dueDate, dueTime: parsed.dueTime, priority: parsed.priority, repeat: parsed.repeat });
     setText("");
   };
-  const preview = parsed ? [parsed.dueDate && formatDue(parsed.dueDate, today), parsed.repeat && REPEAT_LABEL[parsed.repeat], parsed.priority === "high" && "High"].filter(Boolean).join(" · ") : "";
+  const preview = parsed ? [parsed.dueDate && formatDueAt(parsed.dueDate, parsed.dueTime, today), parsed.repeat && REPEAT_LABEL[parsed.repeat], parsed.priority === "high" && "High"].filter(Boolean).join(" · ") : "";
   return (
     <div>
       <AnimatePresence initial={false}>

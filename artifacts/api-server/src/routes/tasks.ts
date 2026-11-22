@@ -42,6 +42,8 @@ router.post("/stars/:starId/tasks", async (req, res) => {
       starId,
       title: body.title.trim(),
       dueDate: body.dueDate ?? null,
+      // A time only means something on a day.
+      dueTime: body.dueDate ? body.dueTime ?? null : null,
       priority: body.priority ?? "normal",
       repeat: body.repeat ?? null,
       position: await nextPosition(starId),
@@ -67,6 +69,8 @@ router.patch("/tasks/:taskId", async (req, res) => {
   const patch: Partial<typeof tasksTable.$inferInsert> = {};
   if (body.title !== undefined) patch.title = body.title.trim() || existing.title;
   if (body.dueDate !== undefined) patch.dueDate = body.dueDate;
+  if (body.dueTime !== undefined) patch.dueTime = body.dueTime;
+  if (patch.dueDate === null) patch.dueTime = null;
   if (body.priority !== undefined) patch.priority = body.priority;
   if (body.repeat !== undefined) patch.repeat = body.repeat;
   // A date picked by hand sets a new day for monthly repeats.
@@ -96,6 +100,7 @@ router.patch("/tasks/:taskId", async (req, res) => {
           starId: existing.starId,
           title: task!.title,
           dueDate: nextDueDate(due ?? null, repeat as "daily" | "weekly" | "monthly", body.today, anchorDay ?? undefined),
+          dueTime: patch.dueTime !== undefined ? patch.dueTime : existing.dueTime,
           repeatDay: anchorDay,
           priority: task!.priority,
           repeat,

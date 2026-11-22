@@ -5,7 +5,7 @@ import type { Sky, Star, Task } from "@workspace/api-client-react";
 import { ChevronRight, X } from "lucide-react";
 import type { SkyActions } from "@/hooks/use-sky-actions";
 import { DEFAULT_STAR } from "@/lib/sky";
-import { DAILY_LOG_TITLE, todayStr, useToday } from "@/lib/tasks";
+import { DAILY_LOG_TITLE, compareDue, todayStr, useToday } from "@/lib/tasks";
 import { draftKeys, useDraft } from "@/lib/save-safety";
 import { TaskCheck, TaskMeta } from "@/components/task-list";
 
@@ -44,10 +44,10 @@ export function TodayPanel({
     for (const [id, tasks] of byStar) {
       const star = sky.stars.find((s) => s.id === id);
       if (!star) continue;
-      tasks.sort((a, b) => (a.dueDate! < b.dueDate! ? -1 : a.dueDate! > b.dueDate! ? 1 : a.id - b.id));
+      tasks.sort((a, b) => compareDue(a, b) || a.id - b.id);
       out.push({ star, tasks });
     }
-    return out.sort((a, b) => (a.tasks[0]!.dueDate! < b.tasks[0]!.dueDate! ? -1 : 1));
+    return out.sort((a, b) => compareDue(a.tasks[0]!, b.tasks[0]!));
   }, [shown, sky.stars]);
   const colorOf = (s: Star) => (s.labelId == null ? DEFAULT_STAR : sky.labels.find((l) => l.id === s.labelId)?.color ?? DEFAULT_STAR);
 

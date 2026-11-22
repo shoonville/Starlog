@@ -38,7 +38,7 @@ const readBase = (key: string): string | null | undefined => {
   const v = readDraft(key);
   return v ? (v === NO_BASE ? null : v) : undefined;
 };
-import { formatDue, orderedOpenTasks } from "@/lib/tasks";
+import { formatDueAt, orderedOpenTasks } from "@/lib/tasks";
 import { scheduleDelete, usePendingDeletes } from "@/lib/pending-deletes";
 import type { SkyActions } from "@/hooks/use-sky-actions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -680,7 +680,7 @@ export default function JournalCard({ star, sky, roots, actions, onClose, onStar
       lines.push("", "Tasks");
       const open = orderedOpenTasks(starTasks, star.taskOrder);
       for (const t of [...open, ...starTasks.filter((x) => x.done)]) {
-        const due = t.dueDate && !t.done ? ` (${formatDue(t.dueDate)})` : "";
+        const due = t.dueDate && !t.done ? ` (${formatDueAt(t.dueDate, t.dueTime)})` : "";
         lines.push(`[${t.done ? "x" : " "}] ${t.title}${due}`);
       }
     }

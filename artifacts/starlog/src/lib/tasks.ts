@@ -39,14 +39,27 @@ export const isDueToday = (t: Task, today = todayStr()) => !t.done && t.dueDate 
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, normal: 1, low: 2 };
 
-/** Automatic order: overdue first, then by date (undated last), then by priority. */
+/** Earlier due first: by day (undated last), then by time on that day (timed before untimed). */
+export function compareDue(a: Task, b: Task) {
+  if (a.dueDate !== b.dueDate) {
+    if (a.dueDate == null) return 1;
+    if (b.dueDate == null) return -1;
+    return a.dueDate < b.dueDate ? -1 : 1;
+  }
+  const at = a.dueTime ?? null, bt = b.dueTime ?? null;
+  if (at !== bt) {
+    if (at == null) return 1;
+    if (bt == null) return -1;
+    return at < bt ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Automatic order: overdue first, then by date and time (undated last), then by priority. */
 export function autoSort(tasks: Task[]) {
   return [...tasks].sort((a, b) => {
-    if (a.dueDate !== b.dueDate) {
-      if (a.dueDate == null) return 1;
-      if (b.dueDate == null) return -1;
-      return a.dueDate < b.dueDate ? -1 : 1;
-    }
+    const d = compareDue(a, b);
+    if (d) return d;
     const p = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
     if (p) return p;
     return a.position - b.position || a.id - b.id;
@@ -69,6 +82,26 @@ export function formatDue(day: string, today = todayStr()) {
   return format(d, d.getFullYear() === parseISO(today).getFullYear() ? "MMM d" : "MMM d, yyyy");
 }
 
+let timeFormats: { full: Intl.DateTimeFormat; hourOnly: Intl.DateTimeFormat | null } | null = null;
+
+/** "18:30" → "6:30 PM" (or "18:30" where the phone uses a 24-hour clock); "18:00" → "6 PM". */
+export function formatTime(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const d = new Date(2000, 0, 1, h, m);
+  if (!timeFormats) {
+    const full = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+    const h12 = /h1[12]/.test(full.resolvedOptions().hourCycle ?? "");
+    timeFormats = { full, hourOnly: h12 ? new Intl.DateTimeFormat(undefined, { hour: "numeric" }) : null };
+  }
+  return m === 0 && timeFormats.hourOnly ? timeFormats.hourOnly.format(d) : timeFormats.full.format(d);
+}
+
+/** Due label with the time when there is one: "Today 6 PM", "Friday 9:30 AM". */
+export function formatDueAt(day: string, time: string | null | undefined, today = todayStr()) {
+  const d = formatDue(day, today);
+  return time ? `${d} ${formatTime(time)}` : d;
+}
+
 export const REPEAT_LABEL: Record<NonNullable<TaskRepeat>, string> = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
 
 /* ---------------- Quick add parsing ---------------- */
@@ -80,6 +113,10 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 export type ParsedTask = {
   title: string;
   dueDate: string | null;
+  /** "HH:MM", 24-hour. Always comes with a dueDate. */
+  dueTime: string | null;
+  /** True when the date came from a word like "Friday" rather than being filled in for a time. */
+  dateGiven: boolean;
   priority: TaskPriority;
   repeat: TaskRepeat;
   /** Text after "#", if any. */
@@ -87,12 +124,13 @@ export type ParsedTask = {
 };
 
 /**
- * Pulls a date, repeat, priority and #tag out of a one-line task, e.g.
- * "Call dentist Friday #Personal" → title "Call dentist", Friday, tag "Personal".
+ * Pulls a date, time, repeat, priority and #tag out of a one-line task, e.g.
+ * "Call dentist Friday 3pm #Personal" → title "Call dentist", Friday 15:00, tag "Personal".
  */
 export function parseQuickAdd(input: string, now = new Date()): ParsedTask {
   let text = ` ${input.trim()} `;
   let dueDate: string | null = null;
+  let dueTime: string | null = null;
   let repeat: TaskRepeat = null;
   let priority: TaskPriority = "normal";
   let tag: string | null = null;
@@ -115,6 +153,43 @@ export function parseQuickAdd(input: string, now = new Date()): ParsedTask {
   take(/\s(?:every\s+day|daily)(?=\s)/i, () => { repeat = "daily"; });
   take(/\s(?:every\s+week|weekly)(?=\s)/i, () => { repeat = "weekly"; });
   take(/\s(?:every\s+month|monthly)(?=\s)/i, () => { repeat = "monthly"; });
+  // Times go first so "Dec 5 6pm" leaves a clean "Dec 5" for the date rules below.
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const setTime = (h: number, m: number) => { dueTime = `${pad(h)}:${pad(m)}`; };
+  // An hour with no am/pm ("at 7", "9:30"): follow the day's words, else 1–6 means afternoon, 7–11 morning.
+  const lean = /\b(?:tonight|evening|afternoon|night)\b/i.test(input) ? "pm" : /\bmorning\b/i.test(input) ? "am" : null;
+  const guess = (h: number) => (h >= 13 || h === 0 ? h : h === 12 ? 12 : lean === "pm" ? h + 12 : lean === "am" ? h : h <= 6 ? h + 12 : h);
+  const T = "(?:(?:at|@|by|before|due|from)\\s*)?";
+  // "6pm", "6 pm", "6:30pm", "6.30 p.m.", "6p"
+  take(new RegExp(`\\s${T}(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s?([ap])\\.?m\\.?|([ap]))(?=\\s)`, "i"), (m) => {
+    const h = Number(m[1]), min = Number(m[2] ?? 0);
+    if (h < 1 || h > 12 || min > 59) return false;
+    const pm = (m[3] ?? m[4])!.toLowerCase() === "p";
+    setTime((h % 12) + (pm ? 12 : 0), min);
+    return true;
+  });
+  // "18:30", "at 9:30", "at 9.30", "at 18h30"
+  if (!dueTime) {
+    take(new RegExp(`\\s(?:(?:at|@|by|before|due|from)\\s*(\\d{1,2})[:.h](\\d{2})|(\\d{1,2}):(\\d{2}))(?=\\s)`, "i"), (m) => {
+      const h = Number(m[1] ?? m[3]), min = Number(m[2] ?? m[4]);
+      if (h > 23 || min > 59) return false;
+      // A bare "3:16" is more likely a verse or a score than a clock time; clock times end in 0 or 5.
+      if (m[3] != null && min % 5 !== 0) return false;
+      setTime(guess(h), min);
+      return true;
+    });
+  }
+  // "at 7", "@7"
+  if (!dueTime) {
+    take(/\s(?:at|@)\s*(\d{1,2})(?=\s)/i, (m) => {
+      const h = Number(m[1]);
+      if (h > 23) return false;
+      setTime(guess(h), 0);
+      return true;
+    });
+  }
+  if (!dueTime) take(new RegExp(`\\s${T}(?:noon|midday)(?=\\s)`, "i"), () => { setTime(12, 0); });
+
   // Words that may lead into a date ("on Friday", "by tomorrow", "due this Friday").
   const P = "(?:(?:on|by|due|before)\\s+)?";
   take(new RegExp(`\\s${P}(\\d{4}-\\d{2}-\\d{2})(?=\\s)`), (m) => { dueDate = m[1]!; });
@@ -169,8 +244,15 @@ export function parseQuickAdd(input: string, now = new Date()): ParsedTask {
       return false;
     });
   }
+  const dateGiven = dueDate != null;
+  // A time with no day means the next time that clock time comes round: today, or tomorrow if it's passed.
+  if (dueTime && !dueDate) {
+    const [h, m] = (dueTime as string).split(":").map(Number);
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    dueDate = day(at.getTime() > now.getTime() ? now : addDays(now, 1));
+  }
   const title = text.replace(/\s+/g, " ").trim();
-  return { title, dueDate, priority, repeat, tag };
+  return { title, dueDate, dueTime, dateGiven, priority, repeat, tag };
 }
 
 export const weekdayName = (d: string) => WEEKDAYS[parseISO(d).getDay()];
