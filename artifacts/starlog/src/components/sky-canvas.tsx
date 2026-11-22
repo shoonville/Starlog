@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { Connection, Label, Star } from "@workspace/api-client-react";
 import { DEFAULT_STAR, MAX_ZOOM, MIN_ZOOM, hexToRgb, lighten, starRadius, type ConstellationView } from "@/lib/sky";
-import { getSprite, Starfield } from "@/lib/starfield";
+import { getGlowSprite, getSprite, Starfield } from "@/lib/starfield";
 import { useSkyTheme } from "@/lib/sky-theme";
 
 export type SkyCanvasHandle = {
@@ -832,6 +832,14 @@ const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(props, r
         const color = colorOfStar(st.id);
         const spr = getSprite(color);
         const shimmer = 0.92 + 0.08 * Math.sin(t * 0.7 + st.id * 1.7);
+        // Something due here: a soft, slowly breathing warm glow behind the star (gold today, amber-red when late).
+        const due = p.dueGlow?.get(st.id);
+        if (due && a.sel < 0.6) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.6 + st.id * 1.7);
+          const gr = Math.max(vr, 6) * (3.4 + 0.5 * pulse);
+          ctx.globalAlpha = (0.5 + 0.3 * pulse) * a.a * a.dim * (1 - a.sel);
+          ctx.drawImage(getGlowSprite(due === "overdue" ? "255,128,96" : "255,204,102"), q.x - gr, q.y - gr, gr * 2, gr * 2);
+        }
         ctx.globalAlpha = a.a * a.dim * Math.min(1, shimmer + 0.12 * a.hover + 0.1 * a.sel);
         const half = vr * 4;
         ctx.drawImage(spr, q.x - half, q.y - half, half * 2, half * 2);
@@ -861,25 +869,6 @@ const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(props, r
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.arc(q.x, q.y, vr + (p.taskProgress?.has(st.id) ? 13 : 12) + Math.sin(t * 1.4) * 1.6, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        // Something due here: a slow, breathing halo (gold for today, warm amber-red when late).
-        const due = p.dueGlow?.get(st.id);
-        if (due && a.sel < 0.6) {
-          const pulse = 0.5 + 0.5 * Math.sin(t * 2.1 + st.id * 1.7);
-          const gc = due === "overdue" ? "255,128,96" : "255,204,102";
-          const base = vr + (p.taskProgress?.has(st.id) ? 9 : 7);
-          ctx.setLineDash([]);
-          ctx.strokeStyle = `rgb(${gc})`;
-          ctx.globalAlpha = (0.08 + 0.1 * pulse) * a.a * a.dim * (1 - a.sel);
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(q.x, q.y, base + 3 + pulse * 3, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = (0.3 + 0.35 * pulse) * a.a * a.dim * (1 - a.sel);
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.arc(q.x, q.y, base + 3 + pulse * 3, 0, Math.PI * 2);
           ctx.stroke();
         }
         if (a.hover > 0.02 && !p.connectMode && !s.link && s.g.kind === "none") {

@@ -177,6 +177,27 @@ const spriteCache = new Map<string, HTMLCanvasElement>();
  * Soft star sprite tinted with its own color. Draw it at 4x the star's radius:
  * the colored disc fills the inner quarter, the glow fades out to the edge.
  */
+const glowCache = new Map<string, HTMLCanvasElement>();
+
+/** A soft colored haze with no core or edge, drawn behind a star (e.g. "something is due here"). `rgb` is "r,g,b". */
+export function getGlowSprite(rgb: string) {
+  let c = glowCache.get(rgb);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, `rgba(${rgb},0.55)`);
+  grd.addColorStop(0.25, `rgba(${rgb},0.36)`);
+  grd.addColorStop(0.5, `rgba(${rgb},0.14)`);
+  grd.addColorStop(0.75, `rgba(${rgb},0.04)`);
+  grd.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  glowCache.set(rgb, c);
+  return c;
+}
+
 export function getSprite(hex: string) {
   let c = spriteCache.get(hex);
   if (c) return c;
